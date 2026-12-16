@@ -79,6 +79,16 @@ func HasAnyPrefix(s string, prefixes ...string) bool {
 	return false
 }
 
+// HasAnySuffix checks if the string s has any of the suffixes given.
+func HasAnySuffix(s string, suffixes ...string) bool {
+	for _, suffix := range suffixes {
+		if strings.HasSuffix(s, suffix) {
+			return true
+		}
+	}
+	return false
+}
+
 func HasUppercase(s string) bool {
 	for _, r := range s {
 		if 'A' <= r && r <= 'Z' {

@@ -81,6 +81,29 @@ func TestHasUppercase(t *testing.T) {
 	c.Assert(HasUppercase("ABC"), qt.Equals, true)
 }
 
+func TestHasAnySuffix(t *testing.T) {
+	c := qt.New(t)
+
+	for _, test := range []struct {
+		name     string
+		s        string
+		suffixes []string
+		want     bool
+	}{
+		{"match second suffix", "file.md", []string{".html", ".md"}, true},
+		{"no match", "file.md", []string{".html"}, false},
+		{"no suffixes", "file.md", nil, false},
+		{"empty suffix", "file.md", []string{""}, true},
+		{"empty s", "", []string{".md"}, false},
+		{"case differs", "FILE.MD", []string{".md"}, false},
+		{"suffix longer than s", "md", []string{"file.md"}, false},
+	} {
+		c.Run(test.name, func(c *qt.C) {
+			c.Assert(HasAnySuffix(test.s, test.suffixes...), qt.Equals, test.want)
+		})
+	}
+}
+
 // Note that these cannot use b.Loop() because of golang/go#27217.
 func BenchmarkUniqueStrings(b *testing.B) {
 	input := []string{"a", "b", "d", "e", "d", "h", "a", "i"}
