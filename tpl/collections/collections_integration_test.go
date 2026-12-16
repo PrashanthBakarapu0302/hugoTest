@@ -19,6 +19,7 @@ import (
 	"strings"
 	"testing"
 
+	qt "github.com/frankban/quicktest"
 	"github.com/gohugoio/hugo/htesting"
 	"github.com/gohugoio/hugo/hugolib"
 	"github.com/gohugoio/hugo/resources/page"
@@ -43,6 +44,43 @@ baseURL = 'http://example.com/'
 	b.AssertFileContent("public/index.html", `
 	[foo foo foo]
 `)
+}
+
+func TestChunkRendersGroups(t *testing.T) {
+	t.Parallel()
+
+	files := `
+-- hugo.toml --
+baseURL = 'http://example.com/'
+-- layouts/home.html --
+Chunks: {{ collections.Chunk 2 (slice 1 2 3 4 5) }}
+Empty: {{ collections.Chunk 2 (slice) }}
+{{ range collections.Chunk 2 (slice "a" "b" "c") }}<ul>{{ range . }}<li>{{ . }}</li>{{ end }}</ul>{{ end }}
+`
+
+	b := hugolib.Test(t, files)
+
+	b.AssertFileContent("public/index.html",
+		"Chunks: [[1 2] [3 4] [5]]",
+		"Empty: []",
+		"<ul><li>a</li><li>b</li></ul><ul><li>c</li></ul>",
+	)
+}
+
+func TestChunkNonPositiveSizeFailsBuild(t *testing.T) {
+	t.Parallel()
+
+	files := `
+-- hugo.toml --
+baseURL = 'http://example.com/'
+-- layouts/home.html --
+{{ collections.Chunk 0 (slice 1 2 3) }}
+`
+
+	b, err := hugolib.TestE(t, files)
+
+	b.Assert(err, qt.IsNotNil)
+	b.Assert(err.Error(), qt.Contains, "chunk size must be positive")
 }
 
 func TestApplyBuiltInIssue13418(t *testing.T) {
