@@ -224,6 +224,7 @@ func (ns *Namespace) Chunk(size any, l any) (any, error) {
 	}
 
 	n := lv.Len()
+	sizev = min(sizev, max(n, 1))
 	chunks := reflect.MakeSlice(reflect.SliceOf(lv.Type()), 0, (n+sizev-1)/sizev)
 	for lo := 0; lo < n; lo += sizev {
 		hi := min(lo+sizev, n)

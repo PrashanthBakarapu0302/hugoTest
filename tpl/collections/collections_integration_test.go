@@ -79,8 +79,7 @@ baseURL = 'http://example.com/'
 
 	b, err := hugolib.TestE(t, files)
 
-	b.Assert(err, qt.IsNotNil)
-	b.Assert(err.Error(), qt.Contains, "chunk size must be positive")
+	b.Assert(err, qt.ErrorMatches, `(?s).*chunk size must be positive.*`)
 }
 
 func TestApplyBuiltInIssue13418(t *testing.T) {

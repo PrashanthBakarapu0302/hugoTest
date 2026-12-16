@@ -270,6 +270,8 @@ func TestFirst(t *testing.T) {
 	}
 }
 
+type namedInts []int
+
 func TestChunk(t *testing.T) {
 	t.Parallel()
 	c := qt.New(t)
@@ -291,6 +293,9 @@ func TestChunk(t *testing.T) {
 		{2, [3]int{1, 2, 3}, [][]int{{1, 2}, {3}}},
 		{2, &[]int{1, 2, 3}, [][]int{{1, 2}, {3}}},
 		{2, []any{1, "a", 2.5}, [][]any{{1, "a"}, {2.5}}},
+		{math.MaxInt, []int{1, 2, 3}, [][]int{{1, 2, 3}}},
+		{math.MaxInt - 1, []int{1, 2, 3, 4, 5}, [][]int{{1, 2, 3, 4, 5}}},
+		{2, namedInts{1, 2, 3}, []namedInts{{1, 2}, {3}}},
 		{2, []int{}, [][]int{}},
 		{2, []int(nil), [][]int{}},
 		{2, (*[]int)(nil), [][]any{}},
