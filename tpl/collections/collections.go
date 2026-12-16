@@ -193,6 +193,47 @@ func (ns *Namespace) Dictionary(values ...any) (map[string]any, error) {
 	return root, nil
 }
 
+// Chunk splits list l into groups of size items; the last group may be shorter.
+func (ns *Namespace) Chunk(size any, l any) (any, error) {
+	sizev, err := cast.ToIntE(size)
+	if err != nil {
+		return nil, err
+	}
+
+	if sizev <= 0 {
+		return nil, errors.New("chunk size must be positive")
+	}
+
+	if l == nil {
+		return [][]any{}, nil
+	}
+
+	lv, isNil := hreflect.Indirect(reflect.ValueOf(l))
+	if isNil {
+		return [][]any{}, nil
+	}
+
+	switch lv.Kind() {
+	case reflect.Slice:
+	case reflect.Array:
+		sliceable := reflect.New(lv.Type()).Elem()
+		sliceable.Set(lv)
+		lv = sliceable.Slice(0, lv.Len())
+	default:
+		return nil, errors.New("can't iterate over " + reflect.ValueOf(l).Type().String())
+	}
+
+	n := lv.Len()
+	sizev = min(sizev, max(n, 1))
+	chunks := reflect.MakeSlice(reflect.SliceOf(lv.Type()), 0, (n+sizev-1)/sizev)
+	for lo := 0; lo < n; lo += sizev {
+		hi := min(lo+sizev, n)
+		chunks = reflect.Append(chunks, lv.Slice3(lo, hi, hi))
+	}
+
+	return chunks.Interface(), nil
+}
+
 // First returns the first limit items in list l.
 func (ns *Namespace) First(limit any, l any) (any, error) {
 	if limit == nil || l == nil {

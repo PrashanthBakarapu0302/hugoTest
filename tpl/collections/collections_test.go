@@ -270,6 +270,75 @@ func TestFirst(t *testing.T) {
 	}
 }
 
+type namedInts []int
+
+func TestChunk(t *testing.T) {
+	t.Parallel()
+	c := qt.New(t)
+
+	ns := newNs()
+
+	for i, test := range []struct {
+		size   any
+		seq    any
+		expect any
+	}{
+		{2, []int{1, 2, 3, 4, 5}, [][]int{{1, 2}, {3, 4}, {5}}},
+		{2, []int{1, 2, 3, 4}, [][]int{{1, 2}, {3, 4}}},
+		{1, []string{"a", "b"}, [][]string{{"a"}, {"b"}}},
+		{3, []int{1, 2, 3}, [][]int{{1, 2, 3}}},
+		{10, []int{1, 2, 3}, [][]int{{1, 2, 3}}},
+		{"2", []int{1, 2, 3}, [][]int{{1, 2}, {3}}},
+		{int64(2), []int{1, 2, 3}, [][]int{{1, 2}, {3}}},
+		{2, [3]int{1, 2, 3}, [][]int{{1, 2}, {3}}},
+		{2, &[]int{1, 2, 3}, [][]int{{1, 2}, {3}}},
+		{2, []any{1, "a", 2.5}, [][]any{{1, "a"}, {2.5}}},
+		{math.MaxInt, []int{1, 2, 3}, [][]int{{1, 2, 3}}},
+		{math.MaxInt - 1, []int{1, 2, 3, 4, 5}, [][]int{{1, 2, 3, 4, 5}}},
+		{2, namedInts{1, 2, 3}, []namedInts{{1, 2}, {3}}},
+		{2, []int{}, [][]int{}},
+		{2, []int(nil), [][]int{}},
+		{2, (*[]int)(nil), [][]any{}},
+		{2, nil, [][]any{}},
+		{0, []int{1, 2}, false},
+		{-1, []int{1, 2}, false},
+		{0, []int{}, false},
+		{0, nil, false},
+		{"noint", []int{1, 2}, false},
+		{nil, []int{1, 2}, false},
+		{2, 42, false},
+		{2, "abc", false},
+		{2, map[string]int{"a": 1}, false},
+	} {
+		errMsg := qt.Commentf("[%d] %v", i, test)
+
+		result, err := ns.Chunk(test.size, test.seq)
+
+		if b, ok := test.expect.(bool); ok && !b {
+			c.Assert(err, qt.Not(qt.IsNil), errMsg)
+			continue
+		}
+
+		c.Assert(err, qt.IsNil, errMsg)
+		c.Assert(result, qt.DeepEquals, test.expect, errMsg)
+	}
+
+	_, err := ns.Chunk(0, []int{1})
+	c.Assert(err, qt.ErrorMatches, "chunk size must be positive")
+}
+
+func TestChunkAppendDoesNotOverwriteNextChunk(t *testing.T) {
+	t.Parallel()
+	c := qt.New(t)
+
+	result, err := newNs().Chunk(2, []int{1, 2, 3, 4})
+	c.Assert(err, qt.IsNil)
+
+	chunks := result.([][]int)
+	_ = append(chunks[0], 99)
+	c.Assert(chunks[1], qt.DeepEquals, []int{3, 4})
+}
+
 func TestIn(t *testing.T) {
 	t.Parallel()
 	c := qt.New(t)

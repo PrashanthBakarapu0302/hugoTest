@@ -46,6 +46,13 @@ func init() {
 			[][2]string{},
 		)
 
+		ns.AddMethodMapping(ctx.Chunk,
+			nil,
+			[][2]string{
+				{`{{ collections.Chunk 2 (slice 1 2 3 4 5) }}`, `[[1 2] [3 4] [5]]`},
+			},
+		)
+
 		ns.AddMethodMapping(ctx.Complement,
 			[]string{"complement"},
 			[][2]string{
