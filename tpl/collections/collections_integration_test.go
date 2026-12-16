@@ -55,6 +55,7 @@ baseURL = 'http://example.com/'
 -- layouts/home.html --
 Chunks: {{ collections.Chunk 2 (slice 1 2 3 4 5) }}
 Empty: {{ collections.Chunk 2 (slice) }}
+Nil: {{ collections.Chunk 2 nil }}
 {{ range collections.Chunk 2 (slice "a" "b" "c") }}<ul>{{ range . }}<li>{{ . }}</li>{{ end }}</ul>{{ end }}
 `
 
@@ -63,23 +64,57 @@ Empty: {{ collections.Chunk 2 (slice) }}
 	b.AssertFileContent("public/index.html",
 		"Chunks: [[1 2] [3 4] [5]]",
 		"Empty: []",
+		"Nil: []",
 		"<ul><li>a</li><li>b</li></ul><ul><li>c</li></ul>",
 	)
 }
 
-func TestChunkNonPositiveSizeFailsBuild(t *testing.T) {
+func TestChunkInvalidArgsFailBuild(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		call   string
+		errMsg string
+	}{
+		{`collections.Chunk 0 (slice 1 2 3)`, "chunk size must be positive"},
+		{`collections.Chunk -1 (slice 1 2 3)`, "chunk size must be positive"},
+		{`collections.Chunk 0 nil`, "chunk size must be positive"},
+		{`collections.Chunk 2 "abc"`, "can't iterate over string"},
+		{`collections.Chunk 2 42`, "can't iterate over int"},
+		{`collections.Chunk 2 (dict "a" 1)`, "can't iterate over map"},
+	} {
+		t.Run(test.call, func(t *testing.T) {
+			files := `
+-- hugo.toml --
+baseURL = 'http://example.com/'
+-- layouts/home.html --
+{{ ` + test.call + ` }}
+`
+			b, err := hugolib.TestE(t, files)
+
+			b.Assert(err, qt.ErrorMatches, `(?s).*`+test.errMsg+`.*`)
+		})
+	}
+}
+
+func TestChunkTypedPages(t *testing.T) {
 	t.Parallel()
 
 	files := `
 -- hugo.toml --
 baseURL = 'http://example.com/'
+-- content/p1.md --
+-- content/p2.md --
+-- content/p3.md --
 -- layouts/home.html --
-{{ collections.Chunk 0 (slice 1 2 3) }}
+{{ printf "%T" (collections.Chunk 2 site.RegularPages) }}
+{{ range collections.Chunk 2 (site.RegularPages.ByTitle) }}[{{ len . }}]{{ end }}
+-- layouts/page.html --
 `
 
-	b, err := hugolib.TestE(t, files)
+	b := hugolib.Test(t, files)
 
-	b.Assert(err, qt.ErrorMatches, `(?s).*chunk size must be positive.*`)
+	b.AssertFileContent("public/index.html", "[]page.Pages", "[2][1]")
 }
 
 func TestApplyBuiltInIssue13418(t *testing.T) {
