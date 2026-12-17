@@ -115,6 +115,21 @@ To build and install the deploy edition:
 CGO_ENABLED=0 go install -tags withdeploy github.com/gohugoio/hugo@latest
 ```
 
+## Getting started
+
+Install Hugo:
+
+```sh
+CGO_ENABLED=0 go install github.com/gohugoio/hugo@latest
+```
+
+Verify the installation, then create and serve a new site:
+
+```sh
+hugo version
+hugo new site mysite && cd mysite && hugo server
+```
+
 ## Documentation
 
 Hugo's [documentation][] includes installation instructions, a quick start guide, conceptual explanations, reference information, and examples.
